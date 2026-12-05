@@ -63,6 +63,8 @@
   .b-lebih { background: #fee2e2; color: #991b1b; }
   .b-bawah { background: #ffedd5; color: #9a3412; }
   .b-belum { background: #e5e7eb; color: #374151; }
+  .b-regruping { background: #374151; color: #ffffff; }
+  .petak.regruping { border-color: #374151; } .petak.regruping .angka { color: #1f2937; }
   .pos { color: #b91c1c; font-weight: 700; } .neg { color: #b45309; font-weight: 700; } .nol { color: #6b7280; }
   .sembunyi { display: none; }
   footer { text-align: center; padding: 8px 16px 22px; }
@@ -129,6 +131,7 @@
           <option value="geser">🟡 Komposisi Bergeser</option>
           <option value="bawah">🟠 Di Bawah Pagu</option>
           <option value="belum">⚪ Belum Input RKAS</option>
+          <option value="regruping">⚫ REGRUPING</option>
           <option value="sesuai">🟢 Sesuai</option>
         </select></div>
       <div class="fld"><label for="fCari">Cari NPSN / nama sekolah</label><input id="fCari" type="text" placeholder="ketik untuk mencari…"></div>
@@ -155,7 +158,7 @@
       <table>
         <thead><tr>
           <th>Kecamatan</th><th class="tengah">Sekolah</th><th class="tengah">🟢 Sesuai</th><th class="tengah">🟡 Bergeser</th>
-          <th class="tengah">🔴 Melebihi</th><th class="tengah">🟠 Di Bawah</th><th class="tengah">⚪ Belum Input</th>
+          <th class="tengah">🔴 Melebihi</th><th class="tengah">🟠 Di Bawah</th><th class="tengah">⚪ Belum Input</th><th class="tengah">⚫ Regruping</th>
           <th class="uang">Total Pagu</th><th class="uang">Total RKAS</th><th class="uang">Selisih</th>
         </tr></thead>
         <tbody id="isiKec"></tbody>
@@ -367,8 +370,12 @@ var BENDERA = {
   geser: { label: '🟡 Komposisi Bergeser', kelas: 'b-geser' },
   lebih: { label: '🔴 Melebihi Pagu', kelas: 'b-lebih' },
   bawah: { label: '🟠 Di Bawah Pagu', kelas: 'b-bawah' },
-  belum: { label: '⚪ Belum Input RKAS', kelas: 'b-belum' }
+  belum: { label: '⚪ Belum Input RKAS', kelas: 'b-belum' },
+  regruping: { label: '⚫ REGRUPING', kelas: 'b-regruping' }
 };
+/* sekolah yang sudah diregruping (digabung/ditutup) per data Dinas — selalu bertanda REGRUPING */
+var REGRUPING = {};
+['10215078','10213415','10214974','10214869','10213227','10200759','10200756','10200372','10200187','10212619','10215085','10215084','10200668','10200684','10213289','10213476','10213344','10213281','10217220','10213523','10213098','10215050'].forEach(function (n) { REGRUPING[n] = true; });
 function beriBendera(s) {
   if (!s.rkas || s.rkasTotal === 0) return 'belum';
   if (s.rkasBdj > s.paguBdj || s.rkasMpm > s.paguMpm || s.rkasMatl > s.paguMatl || s.rkasTotal > s.paguTotal) return 'lebih';
@@ -394,6 +401,7 @@ function proses() {
     b.selisihMatl = b.rkasMatl - b.paguMatl;
     b.selisihTotal = b.rkasTotal - b.paguTotal;
     b.bendera = beriBendera(b);
+    if (REGRUPING[b.npsn]) b.bendera = 'regruping';
     hasil.push(b);
   });
   Object.keys(rkas).forEach(function (n) {
@@ -404,7 +412,7 @@ function proses() {
   var per = {};
   hasil.forEach(function (b) {
     var k = b.kec || '(tanpa kecamatan)';
-    if (!per[k]) per[k] = { kec: k, n: 0, sesuai: 0, geser: 0, lebih: 0, bawah: 0, belum: 0, pagu: 0, rkas: 0 };
+    if (!per[k]) per[k] = { kec: k, n: 0, sesuai: 0, geser: 0, lebih: 0, bawah: 0, belum: 0, regruping: 0, pagu: 0, rkas: 0 };
     per[k].n++; per[k][b.bendera]++; per[k].pagu += b.paguTotal; per[k].rkas += b.rkasTotal;
   });
   ringkasKec = Object.values(per).sort(function (a, b) { return a.kec.localeCompare(b.kec); });
@@ -418,7 +426,7 @@ function selisihHtml(n) {
   return '<span class="nol">0</span>';
 }
 function gambarRingkasan() {
-  var hit = { sesuai: 0, geser: 0, lebih: 0, bawah: 0, belum: 0 };
+  var hit = { sesuai: 0, geser: 0, lebih: 0, bawah: 0, belum: 0, regruping: 0 };
   var tP = 0, tR = 0;
   hasil.forEach(function (b) { hit[b.bendera]++; tP += b.paguTotal; tR += b.rkasTotal; });
   el('ringkasan').innerHTML =
@@ -427,7 +435,8 @@ function gambarRingkasan() {
     '<div class="petak geser"><div class="angka">' + hit.geser + '</div><div class="label">🟡 Komposisi Bergeser</div></div>' +
     '<div class="petak lebih"><div class="angka">' + hit.lebih + '</div><div class="label">🔴 Melebihi Pagu</div></div>' +
     '<div class="petak bawah"><div class="angka">' + hit.bawah + '</div><div class="label">🟠 Di Bawah Pagu</div></div>' +
-    '<div class="petak belum"><div class="angka">' + hit.belum + '</div><div class="label">⚪ Belum Input RKAS</div></div>';
+    '<div class="petak belum"><div class="angka">' + hit.belum + '</div><div class="label">⚪ Belum Input RKAS</div></div>' +
+    '<div class="petak regruping"><div class="angka">' + hit.regruping + '</div><div class="label">⚫ REGRUPING</div></div>';
   el('totalUang').innerHTML =
     '<div class="petak"><div class="angka">' + rupiah(tP) + '</div><div class="label">Total Pagu Ketetapan</div></div>' +
     '<div class="petak"><div class="angka">' + rupiah(tR) + '</div><div class="label">Total RKAS (Komposisi Mesra)</div></div>' +
@@ -442,7 +451,7 @@ function gambarTabel() {
     if (cari && (b.nama.toLowerCase().indexOf(cari) < 0 && b.npsn.indexOf(cari) < 0)) return false;
     return true;
   });
-  var urutan = { lebih: 0, geser: 1, bawah: 2, belum: 3, sesuai: 4 };
+  var urutan = { lebih: 0, geser: 1, bawah: 2, belum: 3, sesuai: 4, regruping: 5 };
   tampil.sort(function (a, b) {
     return (urutan[a.bendera] - urutan[b.bendera]) || a.kec.localeCompare(b.kec) || a.nama.localeCompare(b.nama);
   });
@@ -454,14 +463,14 @@ function gambarTabel() {
       '</td><td class="uang">' + selisihHtml(b.selisihTotal) + '</td><td class="tengah"><span class="bendera ' +
       BENDERA[b.bendera].kelas + '">' + BENDERA[b.bendera].label + '</span></td></tr>';
   }).join('');
-  el('infoBaris').textContent = 'Menampilkan ' + tampil.length + ' dari ' + hasil.length + ' sekolah (diurutkan: Melebihi Pagu, Bergeser, Di Bawah Pagu, Belum Input, Sesuai).';
+  el('infoBaris').textContent = 'Menampilkan ' + tampil.length + ' dari ' + hasil.length + ' sekolah (diurutkan: Melebihi Pagu, Bergeser, Di Bawah Pagu, Belum Input, Sesuai, Regruping).';
   el('kartuTabel').classList.remove('sembunyi');
 }
 function gambarKec() {
   el('isiKec').innerHTML = ringkasKec.map(function (k) {
     return '<tr><td>' + k.kec + '</td><td class="tengah">' + k.n + '</td><td class="tengah">' + k.sesuai +
       '</td><td class="tengah">' + k.geser + '</td><td class="tengah">' + k.lebih + '</td><td class="tengah">' + k.bawah +
-      '</td><td class="tengah">' + k.belum + '</td><td class="uang">' + rupiah(k.pagu) + '</td><td class="uang">' +
+      '</td><td class="tengah">' + k.belum + '</td><td class="tengah">' + k.regruping + '</td><td class="uang">' + rupiah(k.pagu) + '</td><td class="uang">' +
       rupiah(k.rkas) + '</td><td class="uang">' + selisihHtml(k.rkas - k.pagu) + '</td></tr>';
   }).join('');
   el('kartuKec').classList.remove('sembunyi');
@@ -501,7 +510,7 @@ function unduhExcel() {
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(barisLengkap()), 'Bendera per Sekolah');
   var rk = ringkasKec.map(function (k) {
     return { 'Kecamatan': k.kec, 'Jumlah Sekolah': k.n, 'Sesuai': k.sesuai, 'Komposisi Bergeser': k.geser,
-             'Melebihi Pagu': k.lebih, 'Di Bawah Pagu': k.bawah, 'Belum Input RKAS': k.belum,
+             'Melebihi Pagu': k.lebih, 'Di Bawah Pagu': k.bawah, 'Belum Input RKAS': k.belum, 'Regruping': k.regruping,
              'Total Pagu': k.pagu, 'Total RKAS': k.rkas, 'Selisih': k.rkas - k.pagu };
   });
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rk), 'Ringkasan per Kecamatan');
