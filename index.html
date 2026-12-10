@@ -454,9 +454,9 @@ var BENDERA = {
   belum: { label: '⚪ Belum Input RKAS', kelas: 'b-belum' },
   regruping: { label: '⚫ REGRUPING', kelas: 'b-regruping' }
 };
-/* sekolah yang sudah diregruping (digabung/ditutup) per data Dinas — selalu bertanda REGRUPING */
+/* sekolah yang sudah diregruping (digabung/ditutup) per SK Bupati 714/2025 — selalu bertanda REGRUPING (32 sekolah lama) */
 var REGRUPING = {};
-['10215078','10213415','10214974','10214869','10213227','10200759','10200756','10200372','10200187','10212619','10215085','10215084','10200668','10200684','10213289','10213476','10213344','10213281','10217220','10213523','10213098','10215050'].forEach(function (n) { REGRUPING[n] = true; });
+['10215078','10213415','10214974','10214869','10213227','10200759','10200756','10200372','10200187','10212619','10215085','10215084','10200668','10200684','10213289','10213476','10213344','10213281','10217220','10213523','10213098','10215050','10215091','10200664','10215076','10213230','10213440','10200758','10200747','10200674','10200681','10213421'].forEach(function (n) { REGRUPING[n] = true; });
 function beriBendera(s) {
   if (!s.rkas || s.rkasTotal === 0) return 'belum';
   if (s.rkasBdj > s.paguBdj || s.rkasMpm > s.paguMpm || s.rkasMatl > s.paguMatl || s.rkasTotal > s.paguTotal) return 'lebih';
